@@ -3,7 +3,7 @@
 import { Navigation } from "@/components/navigation"
 import { Footer } from "@/components/footer"
 import Link from "next/link"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Clock, Users, ArrowRight, Book } from "lucide-react"
 import { motion } from "framer-motion"
@@ -12,12 +12,14 @@ import { useAuth } from "@/context/AuthContext"
 import { apiRequest } from "@/lib/api"
 import { db } from "@/lib/firebase"
 import { doc, updateDoc, arrayUnion, serverTimestamp } from "firebase/firestore"
+import { fetchCourses } from "@/lib/fetchCourses"
 
 export default function CoursesPage() {
   const router = useRouter()
   const { firebaseUser } = useAuth()
   const [showAuthChoice, setShowAuthChoice] = useState(false)
   const [selectedCourse, setSelectedCourse] = useState<any | null>(null)
+  const [dbCourses, setDbCourses] = useState<any[]>([])
 
   const handleEnroll = async (course: any) => {
     if (!firebaseUser) {
@@ -51,6 +53,7 @@ export default function CoursesPage() {
       alert('Failed to enroll. Please try again.')
     }
   }
+  // Static courses (for fallback or demo)
   const courses = [
     {
       id: 1,
@@ -120,6 +123,13 @@ export default function CoursesPage() {
     },
   ]
 
+  // Fetch courses from Firestore on mount
+  useEffect(() => {
+    fetchCourses().then((data) => {
+      setDbCourses(data)
+    })
+  }, [])
+
   return (
     <>
       <Navigation />
@@ -161,7 +171,10 @@ export default function CoursesPage() {
           </motion.h2>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
-            {courses.map((course) => (
+            {/* Show Firestore courses first, then static ones (skip duplicates by title) */}
+            {[...dbCourses, ...courses.filter(
+              (c) => !dbCourses.some((d) => d.title === c.title)
+            )].map((course) => (
               <motion.div
                 key={course.id}
                 variants={fadeUp}

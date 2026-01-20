@@ -14,6 +14,8 @@ import {
   serverTimestamp,
   orderBy,
 } from "firebase/firestore"
+import { Timestamp } from "firebase/firestore"
+
 export default function AdminPage() {
   const router = useRouter()
   const [courses, setCourses] = useState<any[]>([])
@@ -22,7 +24,33 @@ export default function AdminPage() {
   const [courseForm, setCourseForm] = useState({ title: "", description: "", duration: "", price: "", level: "", modules: "" })
   const [webinarForm, setWebinarForm] = useState({ title: "", date: "", time: "", duration: "", platform: "", price: "", seats: "", link: "" })
 
+  // Admin comment form state
+  const [adminCommentForm, setAdminCommentForm] = useState({
+    title: "",
+    excerpt: "",
+    category: "Trading Basics",
+    date: "",
+  })
   const [loadingSave, setLoadingSave] = useState(false)
+  const [loadingComment, setLoadingComment] = useState(false)
+  async function saveAdminComment(e: React.FormEvent) {
+    e.preventDefault()
+    setLoadingComment(true)
+    try {
+      const now = new Date()
+      const dateStr = now.toLocaleDateString()
+      await addDoc(collection(db, "community_comments"), {
+        ...adminCommentForm,
+        author: "Shobha Pujari",
+        date: dateStr,
+        createdAt: Timestamp.now(),
+      })
+      setAdminCommentForm({ title: "", excerpt: "", category: "Trading Basics", date: "" })
+      alert("Comment posted as Shobha Pujari!")
+    } finally {
+      setLoadingComment(false)
+    }
+  }
 
   useEffect(() => {
     // load existing courses and webinars
@@ -83,7 +111,8 @@ export default function AdminPage() {
       <div className="max-w-7xl mx-auto px-6 py-12">
         <h1 className="text-3xl font-bold mb-6">Admin — Manage Content</h1>
 
-        <section className="grid md:grid-cols-2 gap-8 mb-12">
+        <section className="grid md:grid-cols-3 gap-8 mb-12">
+          {/* Add Course */}
           <form onSubmit={saveCourse} className="p-6 rounded-2xl bg-card border">
             <h3 className="font-semibold mb-4">Add Course</h3>
             <input className="w-full mb-2 p-2 rounded" placeholder="Title" value={courseForm.title} onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })} required />
@@ -99,6 +128,7 @@ export default function AdminPage() {
             <button type="submit" disabled={loadingSave} className="px-4 py-2 bg-primary text-primary-foreground rounded">{loadingSave ? "Saving..." : "Save Course"}</button>
           </form>
 
+          {/* Add Webinar */}
           <form onSubmit={saveWebinar} className="p-6 rounded-2xl bg-card border">
             <h3 className="font-semibold mb-4">Add Webinar</h3>
             <input className="w-full mb-2 p-2 rounded" placeholder="Title" value={webinarForm.title} onChange={(e) => setWebinarForm({ ...webinarForm, title: e.target.value })} required />
@@ -115,6 +145,21 @@ export default function AdminPage() {
                 <input className="w-full mb-4 p-2 rounded" placeholder="Join link (https://...)" value={webinarForm.link} onChange={(e) => setWebinarForm({ ...webinarForm, link: e.target.value })} />
             </div>
             <button type="submit" disabled={loadingSave} className="px-4 py-2 bg-primary text-primary-foreground rounded">{loadingSave ? "Saving..." : "Save Webinar"}</button>
+          </form>
+
+          {/* Add Shobha Pujari Comment */}
+          <form onSubmit={saveAdminComment} className="p-6 rounded-2xl bg-card border">
+            <h3 className="font-semibold mb-4">Add Comment</h3>
+            <input className="w-full mb-2 p-2 rounded" placeholder="Title" value={adminCommentForm.title} onChange={(e) => setAdminCommentForm({ ...adminCommentForm, title: e.target.value })} required />
+            <textarea className="w-full mb-2 p-2 rounded" placeholder="Type here" value={adminCommentForm.excerpt} onChange={(e) => setAdminCommentForm({ ...adminCommentForm, excerpt: e.target.value })} required />
+            <select className="w-full mb-2 p-2 rounded" value={adminCommentForm.category} onChange={(e) => setAdminCommentForm({ ...adminCommentForm, category: e.target.value })}>
+              <option>Trading Basics</option>
+              <option>Market Psychology</option>
+              <option>Q&amp;A</option>
+              <option>Success Stories</option>
+              <option>Technical Analysis</option>
+            </select>
+            <button type="submit" disabled={loadingComment} className="px-4 py-2 bg-primary text-primary-foreground rounded">{loadingComment ? "Posting..." : "Post Comment"}</button>
           </form>
         </section>
 

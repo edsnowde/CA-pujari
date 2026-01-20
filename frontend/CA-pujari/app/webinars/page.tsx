@@ -1,14 +1,29 @@
 "use client"
 
 import Link from "next/link"
+import { useEffect, useState } from "react"
 import { Navigation } from "@/components/navigation"
 import { Footer } from "@/components/footer"
 import { Calendar, Clock, Users, Video } from "lucide-react"
 import WebinarBookButton from "@/components/webinar-book-button"
 import { motion } from "framer-motion"
 import { fadeUp, stagger } from "@/lib/animations"
+import { fetchWebinars } from "@/lib/fetchWebinars"
+
+type Webinar = {
+  id: string | number
+  title: string
+  date: string
+  time: string
+  duration: string
+  platform: string
+  price: string
+  seats: string | number
+}
 
 export default function WebinarsPage() {
+  const [dbWebinars, setDbWebinars] = useState<Webinar[]>([])
+  // Static fallback webinars
   const upcomingWebinars = [
     {
       id: 1,
@@ -51,6 +66,23 @@ export default function WebinarsPage() {
       seats: "200",
     },
   ]
+
+  useEffect(() => {
+    fetchWebinars().then((data) => {
+      // Normalize Firestore data to ensure all required fields exist and fix types
+      const normalized: Webinar[] = data.map((w: any) => ({
+        id: w.id,
+        title: typeof w.title === "string" ? w.title : "Untitled Webinar",
+        date: typeof w.date === "string" ? w.date : "TBA",
+        time: typeof w.time === "string" ? w.time : "TBA",
+        duration: typeof w.duration === "string" ? w.duration : "TBA",
+        platform: typeof w.platform === "string" ? w.platform : "TBA",
+        price: typeof w.price === "string" ? w.price : "Free",
+        seats: typeof w.seats === "string" || typeof w.seats === "number" ? w.seats : "-",
+      }))
+      setDbWebinars(normalized)
+    })
+  }, [])
 
   const pastWebinars = [
     { id: 1, title: "Introduction to Options Trading", date: "January 8, 2026" },
@@ -99,7 +131,10 @@ export default function WebinarsPage() {
           </motion.h2>
 
           <div className="grid md:grid-cols-2 gap-10">
-            {upcomingWebinars.map((w) => (
+            {/* Show Firestore webinars first, then static ones (skip duplicates by title) */}
+            {[...dbWebinars, ...upcomingWebinars.filter(
+              (w) => !dbWebinars.some((d) => d.title === w.title)
+            )].map((w) => (
               <motion.div
                 key={w.id}
                 variants={fadeUp}
