@@ -1,0 +1,10 @@
+// Firestore index suggestion for community_comments
+// Go to Firebase Console > Firestore Database > Indexes
+// Add a composite index if you want to query by author, category, or date.
+// Example index:
+// Collection: community_comments
+// Fields: author ASC, category ASC, date DESC
+// This will allow efficient filtering and sorting for your UI.
+
+// For most use cases, single-field indexes on author, category, and date are auto-created by Firestore.
+// If you see an error in the Firebase Console about missing index, click the link in the error message to auto-create it.
